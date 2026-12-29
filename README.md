@@ -59,6 +59,7 @@ Then open <http://localhost:5183>. Add `?show=coldplay` to choose a concert, or 
 | `pnpm typecheck` | Type check only |
 | `pnpm build` | Type check, then build the static site into `dist/` |
 | `pnpm preview` | Serve the build on port 5184 |
+| `pnpm run deploy` | Build and publish to <https://concert-seat-view.ninggiangboy.com> (needs `cf auth login`) |
 
 ## Project layout
 

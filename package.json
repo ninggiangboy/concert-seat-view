@@ -8,7 +8,8 @@
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview --port 5184 --strictPort",
     "typecheck": "tsc --noEmit",
-    "test": "vitest run"
+    "test": "vitest run",
+    "deploy": "pnpm build && cf deploy ./dist"
   },
   "dependencies": {
     "@fontsource-variable/archivo": "^6.0.0",
