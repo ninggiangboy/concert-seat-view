@@ -1,0 +1,281 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Preview: 3D concert seat picker</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' fill='%23202630'/%3E%3Crect x='4' y='9' width='8' height='3' fill='%23ec6a4c'/%3E%3C/svg%3E">
+<style>
+:root{
+  color-scheme:light;
+  --paper:oklch(96.5% .004 235);--card:oklch(99.2% .002 235);--line:oklch(87% .008 235);
+  --ink:oklch(24% .018 250);--muted:oklch(45% .016 245);
+  --accent:oklch(50% .16 33);--accent-soft:oklch(94% .03 40);
+  --night:oklch(15% .02 265);--night-line:oklch(32% .025 265);--night-text:oklch(95% .006 250);--night-muted:oklch(76% .015 250);
+  --vip:#8a3f6b;--floor:#c98a2b;--lower:#2f8492;--upper:#7480a8;
+  --s1:4px;--s2:8px;--s3:12px;--s4:16px;--s5:24px;--s6:32px;--s7:48px;--s8:64px;--s9:96px;
+  --r:8px;--sans:"Avenir Next","Segoe UI",system-ui,-apple-system,Roboto,"Noto Sans",sans-serif;
+  --t-s:.875rem;--t-m:1.0625rem;--t-l:1.375rem;--t-xl:clamp(1.75rem,1.2rem + 1.8vw,2.5rem);--t-d:clamp(2.5rem,1.6rem + 3.6vw,4.5rem);
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font:400 var(--t-m)/1.6 var(--sans)}
+h1,h2,h3{line-height:1.15;margin:0;text-wrap:balance;letter-spacing:-.015em}
+h1{font-size:var(--t-d);font-weight:700;max-width:16ch}
+h2{font-size:var(--t-xl);font-weight:700}
+h3{font-size:var(--t-l);font-weight:600}
+p{margin:0;max-width:62ch;text-wrap:pretty}
+.wrap{max-width:1280px;margin:0 auto;padding:0 clamp(16px,4vw,48px)}
+header{padding:var(--s8) 0 var(--s7)}
+header p{margin-top:var(--s4);font-size:1.1875rem;color:var(--muted)}
+.notice{display:inline-block;margin-bottom:var(--s5);padding:var(--s2) var(--s3);background:var(--ink);color:var(--card);border-radius:var(--r);font-size:var(--t-s);font-weight:600}
+.frame{margin-bottom:var(--s8)}
+.cap{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:var(--s5);align-items:end;margin-bottom:var(--s4)}
+.cap p{color:var(--muted)}
+.scene{position:relative;background:var(--card);border:1px solid var(--line);border-radius:var(--r);overflow:hidden}
+.scene canvas,.scene svg{display:block;width:100%}
+#zone{height:clamp(320px,50vw,600px)}
+#seat{height:clamp(360px,54vw,680px)}
+.pair{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr)}
+.legend{border-left:1px solid var(--line);padding:var(--s5);display:flex;flex-direction:column;gap:var(--s4)}
+.legend ul{list-style:none;margin:0;padding:0;display:grid;gap:var(--s3)}
+.legend li{display:grid;grid-template-columns:16px 1fr auto;gap:var(--s3);align-items:center}
+.legend i{width:16px;height:16px;border-radius:4px}
+.legend b{font-variant-numeric:tabular-nums;font-weight:600}
+.small{font-size:var(--t-s);color:var(--muted)}
+sup.g{font-size:.75rem;font-weight:700;line-height:0;margin-left:2px}
+sup.g a{color:var(--accent);text-decoration:none;padding:4px 2px}
+sup.g a:hover{text-decoration:underline}
+.night .scene{background:var(--night);border-color:var(--night)}
+.hud{display:flex;flex-wrap:wrap;gap:var(--s4) var(--s6);align-items:center;justify-content:space-between;padding:var(--s4) var(--s5);background:var(--night);color:var(--night-text);border-top:1px solid var(--night-line)}
+.hud strong{display:block;font-size:var(--t-l);line-height:1.3}
+.hud .small{color:var(--night-muted)}
+.mock{display:inline-block;padding:var(--s3) var(--s5);border-radius:var(--r);background:#f2805f;color:#1a1014;font-weight:700}
+.seats{display:flex;flex-wrap:wrap;gap:var(--s2);margin-bottom:var(--s4)}
+.seats button{font:600 1rem var(--sans);min-height:44px;padding:0 var(--s4);border:1px solid var(--line);border-radius:var(--r);background:var(--card);color:var(--ink);cursor:pointer;transition:background-color .15s,color .15s}
+.seats button:hover{background:var(--accent-soft)}
+.seats button:active{transform:translateY(1px)}
+.seats button[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:var(--card)}
+:focus-visible{outline:3px solid var(--accent);outline-offset:3px}
+section.txt{padding:var(--s7) 0;border-top:1px solid var(--line)}
+.cols{display:grid;grid-template-columns:minmax(0,4fr) minmax(0,8fr);gap:var(--s5) var(--s7)}
+.scope{display:grid;grid-template-columns:1fr 1fr;gap:var(--s6)}
+.scope ul,.list{margin:var(--s3) 0 0;padding-left:1.2em;display:grid;gap:var(--s2)}
+.list{margin:0;gap:var(--s3)}
+.list li::marker{color:var(--accent);font-weight:700}
+.assume{background:var(--accent-soft);border-radius:var(--r);padding:var(--s6) clamp(16px,3vw,40px)}
+.assume ol{list-style:none;margin:var(--s5) 0 0;padding:0;display:grid;grid-template-columns:1fr 1fr;gap:var(--s5) var(--s7)}
+.assume li{display:grid;grid-template-columns:36px 1fr;scroll-margin-top:24px}
+.assume li:target{outline:2px solid var(--accent);outline-offset:8px;border-radius:4px}
+.assume li>b{color:var(--accent)}
+table{width:100%;border-collapse:collapse}
+th,td{text-align:left;vertical-align:top;padding:var(--s3) var(--s4) var(--s3) 0;border-bottom:1px solid var(--line)}
+th{font-weight:600}
+dl{margin:0;display:grid;gap:var(--s3)}dt{font-weight:600}dd{margin:0;color:var(--muted)}
+footer{padding:var(--s6) 0 var(--s8)}
+@media(max-width:800px){
+  .cap,.cols,.pair,.scope,.assume ol{grid-template-columns:minmax(0,1fr)}
+  .cap{gap:var(--s3)}
+  .legend{border-left:0;border-top:1px solid var(--line)}
+  header{padding-top:var(--s6)}
+  .txt table,.txt tbody,.txt tr,.txt td{display:block}.txt thead{display:none}
+  .txt td{border:0;padding:0}.txt tr{padding:var(--s3) 0;border-bottom:1px solid var(--line)}
+}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <span class="notice">Mockup of the expected result. Not a prototype yet.</span>
+  <h1>Pick a seat, then try sitting in it</h1>
+  <p>The three frames below describe the flow you settled on: seat map, 3D zone, view from the seat. Markers G1 to G8 are my own assumptions; please correct any that are wrong.</p>
+</header>
+<main>
+
+<section class="frame" aria-labelledby="f1">
+  <div class="cap"><h2 id="f1">1. Seat map: choose a zone</h2>
+  <p>A bright, clean 2D map that does not need to look realistic. Colour shows the ticket category. Hovering raises a zone, clicking goes to frame 2.</p></div>
+  <div class="scene pair">
+    <svg id="map" viewBox="-74 -20 148 116" role="img" aria-labelledby="mt md"><title id="mt">2D seat map of the arena</title><desc id="md">The stage is at the top, four floor zones in front of it, two curved tiers of stands around them. Zone 104 is selected.</desc></svg>
+    <div class="legend">
+      <h3>Ticket categories</h3>
+      <ul>
+        <li><i style="background:var(--vip)"></i>VIP floor<b>4,500,000 VND</b></li>
+        <li><i style="background:var(--floor)"></i>Standard floor<b>3,200,000 VND</b></li>
+        <li><i style="background:var(--lower)"></i>Lower stand<b>2,400,000 VND</b></li>
+        <li><i style="background:var(--upper)"></i>Upper stand<b>1,100,000 VND</b></li>
+      </ul>
+      <p class="small">Prices are made-up data.<sup class="g"><a href="#g2">G2</a></sup></p>
+      <p class="small">Layout: the stage is at one end of the arena.<sup class="g"><a href="#g1">G1</a></sup></p>
+    </div>
+  </div>
+</section>
+
+<section class="frame" aria-labelledby="f2">
+  <div class="cap"><h2 id="f2">2. 3D zone: choose a seat</h2>
+  <p>The flat map rises into a miniature architectural model. Only the selected zone has colour and individual seats; the rest is white blocks. Drag to rotate.</p></div>
+  <div class="scene"><canvas id="zone" role="img" aria-label="White 3D model of the arena. Zone 104 is teal with individual seats, sold seats are grey, one selected seat is orange, and the stage is in the distance."></canvas></div>
+  <p class="small" style="margin-top:12px">Teal: free. Grey: sold.<sup class="g"><a href="#g3">G3</a></sup> Orange: selected.<sup class="g"><a href="#g4">G4</a></sup></p>
+</section>
+
+<section class="frame night" aria-labelledby="f3">
+  <div class="cap"><h2 id="f3">3. Lights out: the view from the seat</h2>
+  <p>The house lights go out, the camera flies down to the chosen seat and the show starts. Press the three sample seats below to see the angle and distance change.</p></div>
+  <div class="seats" role="group" aria-label="Sample seats">
+    <button type="button" data-s="0" aria-pressed="false">VIP floor, row 6</button>
+    <button type="button" data-s="1" aria-pressed="true">Zone 104, row 9</button>
+    <button type="button" data-s="2" aria-pressed="false">Zone 207, row 8</button>
+  </div>
+  <div class="scene"><canvas id="seat" role="img" aria-label="View from the seat towards the stage during the concert, with LED screens, beam lights and a crowd holding lightsticks."></canvas>
+    <div class="hud"><div aria-live="polite"><strong id="hs"></strong><span class="small" id="hd"></span></div><span class="mock">Choose this seat</span></div>
+  </div>
+  <p class="small" style="margin-top:12px">This is hand-drawn on a 2D canvas. The real version has better lighting, smoke and glow, and the LED screens show real photos or video.<sup class="g"><a href="#g2">G2</a></sup> No sound by default.<sup class="g"><a href="#g5">G5</a></sup> The flow ends at the choose-seat button.<sup class="g"><a href="#g6">G6</a></sup></p>
+</section>
+
+<section class="assume" aria-labelledby="as"><h2 id="as">Assumptions for you to check</h2>
+<ol>
+  <li id="g1"><b>G1</b><span>The venue is a fictional arena with the stage at one end, 20 zones and a few thousand seats.</span></li>
+  <li id="g2"><b>G2</b><span>The show, artist and ticket prices are all fictional. Pictures on the LED screens come from free sources that permit use.</span></li>
+  <li id="g3"><b>G3</b><span>Some seats are sold so the map looks alive. Their state is fixed, with no live updates.</span></li>
+  <li id="g4"><b>G4</b><span>One seat per selection, no group selection.</span></li>
+  <li id="g5"><b>G5</b><span>There is no audio.</span></li>
+  <li id="g6"><b>G6</b><span>Pressing "Choose this seat" only shows the selected state. There is no cart or payment.</span></li>
+  <li id="g7"><b>G7</b><span>The interface is in Vietnamese.</span></li>
+  <li id="g8"><b>G8</b><span>There is a public link to send to portfolio viewers.</span></li>
+</ol></section>
+
+<section class="txt" style="border:0"><div class="cols"><h2>A sample visit</h2>
+<table><thead><tr><th scope="col">Visitor action</th><th scope="col">Screen response</th></tr></thead><tbody>
+<tr><td><b>Clicks zone 104</b></td><td>The map tilts into a 3D model and the camera moves towards zone 104.</td></tr>
+<tr><td><b>Hovers over seats</b></td><td>The seat rises and shows its row, number and price.</td></tr>
+<tr><td><b>Clicks a seat in row 9</b></td><td>The lights go out, the camera descends to the seat and the show starts.</td></tr>
+<tr><td><b>Drags the mouse</b></td><td>Looks around as if turning their head.</td></tr>
+<tr><td><b>Presses back</b></td><td>The lights come on and the view returns to the zone to try another seat.</td></tr>
+</tbody></table></div></section>
+
+<section class="txt"><div class="cols"><h2>Scope</h2><div class="scope">
+<div><h3>In</h3><ul><li>Seat map, 3D zone, view from the seat</li><li>Seamless transitions between the three steps, with a way back</li><li>Full effects on desktop</li><li>Mobile completes the flow, with effects reduced automatically</li></ul></div>
+<div><h3>Out</h3><ul><li>Home page, event page, search</li><li>Payment, accounts, e-tickets</li><li>Backend and real seat holds</li><li>Photo-realistic people and crowds</li></ul></div>
+</div></div></section>
+
+<section class="txt"><div class="cols"><h2>What done looks like</h2><ol class="list">
+<li>Every zone is clickable. Every free seat in a zone opens its own view from that seat's coordinates.</li>
+<li>Moving forward and back between the three steps does not reload the page.</li>
+<li>The view from the seat holds about 60 frames per second on your computer and at least 30 on your phone.</li>
+<li>At 375px wide, the whole flow can be completed by touch alone.</li>
+<li>Every photo and video has its source and license recorded.</li>
+<li>It opens from a public link.<sup class="g"><a href="#g8">G8</a></sup></li>
+</ol></div></section>
+
+<section class="txt"><div class="cols"><h2>Risks and terms</h2><dl>
+<div><dt>Risk: transitions</dt><dd>The two transitions (flat to 3D, light to dark) are the hardest part. If they stutter or hard-cut, most of the impact is lost.</dd></div>
+<div><dt>Risk: seats too small on a phone</dt><dd>Needs zooming by row or snapping to the seat nearest the finger.</dd></div>
+<div><dt>Beam lights</dt><dd>Narrow shafts of light sweeping the stage, made visible by smoke.</dd></div>
+<div><dt>LED screens</dt><dd>Large screens on stage, the main place for real photos.</dd></div>
+</dl></div></section>
+</main>
+<footer class="small">A static preview that runs offline. The frames are illustrations drawn with SVG and canvas; only the three sample seat buttons are interactive.</footer>
+</div>
+<script>
+(()=>{'use strict';
+const D=Math.PI/180,CZ=24;
+const bowl=(r,a,y)=>[r*Math.sin(a),y,CZ+r*Math.cos(a)];
+const LOW={r0:34,rows:14,y0:2.5,dy:.6},UP={r0:52,rows:14,y0:13,dy:.85};
+const FL=[['A1',-14,-1,5,19,'#8a3f6b'],['A2',1,14,5,19,'#8a3f6b'],['B1',-16,-1,23,39,'#c98a2b'],['B2',1,16,23,39,'#c98a2b']];
+const secA=i=>[(-120+i*30+1)*D,(-120+(i+1)*30-1)*D];
+let seed=7;const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647;
+
+/* 1. seatmap */
+{const pt=(r,a)=>{const p=bowl(r,a,0);return p[0].toFixed(2)+' '+p[2].toFixed(2)};
+const arc=(r0,r1,[a,b])=>`M${pt(r0,a)}A${r0} ${r0} 0 0 0 ${pt(r0,b)}L${pt(r1,b)}A${r1} ${r1} 0 0 1 ${pt(r1,a)}Z`;
+let h='<rect x="-15" y="-13" width="30" height="13" rx="1.5" fill="#202630"/><text x="0" y="-5" text-anchor="middle" font-size="4" font-weight="700" fill="#fff">STAGE</text>';
+const t=(x,y,s,c='#fff')=>`<text x="${x}" y="${y}" text-anchor="middle" dominant-baseline="central" font-size="3.8" font-weight="700" fill="${c}">${s}</text>`;
+FL.forEach(([n,x0,x1,z0,z1,c])=>{h+=`<rect x="${x0}" y="${z0}" width="${x1-x0}" height="${z1-z0}" rx="1" fill="${c}"/>`+t((x0+x1)/2,(z0+z1)/2,n,c==='#c98a2b'?'#1c1408':'#fff')});
+[[34,48,'#2f8492',101],[52,66,'#66719b',201]].forEach(([r0,r1,c,n])=>{for(let i=0;i<8;i++){const s=secA(i),m=(s[0]+s[1])/2,p=bowl((r0+r1)/2,m,0);
+ h+=`<path d="${arc(r0,r1,s)}" fill="${c}"${n+i===104?' stroke="#e0593a" stroke-width="1.6"':''}/>`+t(p[0].toFixed(1),p[2].toFixed(1),n+i)}});
+document.getElementById('map').innerHTML+=h}
+
+/* 3D helpers */
+const sub=(a,b)=>[a[0]-b[0],a[1]-b[1],a[2]-b[2]],dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2];
+const nrm=a=>{const l=Math.hypot(...a);return a.map(v=>v/l)},crs=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
+function camera(pos,tgt,W,H,k,kw){const f=nrm(sub(tgt,pos)),r=nrm(crs(f,[0,1,0])),u=crs(r,f),F=Math.min(H*k,W*kw);
+ const c=p=>{const d=sub(p,pos),z=dot(d,f);return[W/2+dot(d,r)/z*F,H/2-dot(d,u)/z*F,z]};c.F=F;return c}
+function fit(cv){const w=cv.clientWidth,h=cv.clientHeight,d=Math.min(devicePixelRatio||1,2);cv.width=w*d;cv.height=h*d;const x=cv.getContext('2d');x.setTransform(d,0,0,d,0,0);return[x,w,h]}
+function poly(x,c,pts,fill,stroke){const q=pts.map(c);if(q.some(p=>p[2]<.6))return;x.beginPath();q.forEach((p,i)=>i?x.lineTo(p[0],p[1]):x.moveTo(p[0],p[1]));x.closePath();if(fill){x.fillStyle=fill;x.fill()}if(stroke){x.strokeStyle=stroke;x.lineWidth=1;x.stroke()}}
+const box=(x,c,x0,x1,y0,y1,z0,z1,top,side,front,st)=>{poly(x,c,[[x0,y0,z0],[x1,y0,z0],[x1,y1,z0],[x0,y1,z0]],side,st);poly(x,c,[[x0,y0,z0],[x0,y0,z1],[x0,y1,z1],[x0,y1,z0]],side,st);poly(x,c,[[x1,y0,z0],[x1,y0,z1],[x1,y1,z1],[x1,y1,z0]],side,st);poly(x,c,[[x0,y0,z1],[x1,y0,z1],[x1,y1,z1],[x0,y1,z1]],front,st);poly(x,c,[[x0,y1,z0],[x1,y1,z0],[x1,y1,z1],[x0,y1,z1]],top,st)};
+
+/* 2. zone */
+function wedge(x,c,T,i){const[a,b]=secA(i),r1=T.r0+T.rows,y1=T.y0+T.rows*T.dy,N=6,s='#cfd6dc';
+ for(let k=0;k<N;k++){const p=a+(b-a)*k/N,q=a+(b-a)*(k+1)/N;
+  poly(x,c,[bowl(T.r0,p,0),bowl(T.r0,q,0),bowl(T.r0,q,T.y0),bowl(T.r0,p,T.y0)],'#dfe4e8');
+  poly(x,c,[bowl(T.r0,p,T.y0),bowl(T.r0,q,T.y0),bowl(r1,q,y1),bowl(r1,p,y1)],'#fbfcfd');
+  poly(x,c,[bowl(r1,p,0),bowl(r1,q,0),bowl(r1,q,y1),bowl(r1,p,y1)],'#e4e8ec')}
+ [a,b].forEach(p=>poly(x,c,[bowl(T.r0,p,0),bowl(r1,p,0),bowl(r1,p,y1),bowl(T.r0,p,T.y0)],'#d9dfe4',s));
+ for(let j=2;j<T.rows;j+=2)for(let k=0;k<N;k++){const p=a+(b-a)*k/N,q=a+(b-a)*(k+1)/N,A=c(bowl(T.r0+j,p,T.y0+j*T.dy)),B=c(bowl(T.r0+j,q,T.y0+j*T.dy));if(A[2]<1||B[2]<1)continue;x.strokeStyle=s;x.lineWidth=.7;x.beginPath();x.moveTo(A[0],A[1]);x.lineTo(B[0],B[1]);x.stroke()}}
+function drawZone(){const cv=document.getElementById('zone'),[x,W,H]=fit(cv);seed=21;
+ const g=x.createLinearGradient(0,0,0,H);g.addColorStop(0,'#e6ebef');g.addColorStop(1,'#f8fafb');x.fillStyle=g;x.fillRect(0,0,W,H);
+ const c=camera([-25,43,82],[-4,0,36],W,H,1.0,.9);
+ poly(x,c,[[-44,0,-16],[44,0,-16],[44,0,62],[-44,0,62]],'#eef1f4','#d5dbe0');
+ box(x,c,-12,12,3,12,-12.5,-11,'#f6f8f9','#cdd4da','#b9c2ca','#aab4bd');
+ box(x,c,-15,15,0,1.6,-12,0,'#ffffff','#cdd4da','#d9dfe4','#bcc5cd');
+ const lp=c([0,7.5,-11]);x.fillStyle='#3c4754';x.font=`700 ${Math.max(11,c.F/lp[2]*2)}px "Avenir Next",system-ui`;x.textAlign='center';x.fillText('STAGE',lp[0],lp[1]);
+ FL.forEach(f=>box(x,c,f[1],f[2],0,.6,f[3],f[4],'#fbfcfd','#d5dbe0','#d9dfe4','#cfd6dc'));
+ [7,0,6,1,5,2,4].forEach(i=>wedge(x,c,LOW,i));
+ const[a,b]=secA(3);let pin;
+ poly(x,c,[bowl(34,a,0),bowl(34,b,0),bowl(48,b,0),bowl(48,a,0)],'#c6d9dc');
+ for(let j=0;j<14;j++){const r=34+j,y=LOW.y0+j*LOW.dy,N=8;
+  for(let k=0;k<N;k++){const p=a+(b-a)*k/N,q=a+(b-a)*(k+1)/N;poly(x,c,[bowl(r,p,y),bowl(r,q,y),bowl(r+1,q,y),bowl(r+1,p,y)],'#dcebed');poly(x,c,[bowl(r+1,p,0),bowl(r+1,q,0),bowl(r+1,q,y),bowl(r+1,p,y)],'#b9d3d7')}
+  poly(x,c,[bowl(r,a,0),bowl(r+1,a,0),bowl(r+1,a,y),bowl(r,a,y)],'#a9c8cd');
+  const n=Math.floor((b-a)*r/.95),da=(b-a)/n,w=da*.36;
+  for(let s=0;s<n;s++){const m=a+da*(s+.5),me=j===8&&s===9,sold=rnd()<.34;
+   const top=me?'#f28a6c':sold?'#d3d9de':'#4aa3b1',bk=me?'#e0593a':sold?'#c0c8cf':'#2f8492',h=me?1.5:.85;
+   poly(x,c,[bowl(r+.25,m-w,y+.4),bowl(r+.25,m+w,y+.4),bowl(r+.7,m+w,y+.4),bowl(r+.7,m-w,y+.4)],top);
+   poly(x,c,[bowl(r+.7,m-w,y+.1),bowl(r+.7,m+w,y+.1),bowl(r+.7,m+w,y+h),bowl(r+.7,m-w,y+h)],bk);
+   if(me)pin=c(bowl(r+.7,m,y+1.6))}}
+ const t='104, row 9, seat 10';x.font='600 15px "Avenir Next",system-ui';const tw=x.measureText(t).width+24;
+ x.fillStyle='#202630';x.beginPath();x.roundRect(pin[0]-tw/2,pin[1]-62,tw,34,8);x.fill();x.fillRect(pin[0]-1,pin[1]-30,2,28);x.fillStyle='#fff';x.fillText(t,pin[0],pin[1]-40)}
+
+/* 3. seat */
+const seatOf=(T,sec,row,frac)=>{const[a,b]=secA(sec);return bowl(T.r0+row-1+.5,a+(b-a)*frac,T.y0+(row-1)*T.dy+1.2)};
+const SE=[{n:'VIP floor A2, row 6, seat 7',p:[6.2,1.25,11],v:'4,500,000 VND'},{n:'Zone 104, row 9, seat 10',p:seatOf(LOW,3,9,.5),v:'2,400,000 VND'},{n:'Zone 207, row 8, seat 12',p:seatOf(UP,6,8,.5),v:'1,100,000 VND'}];
+const COL=['#ff8a66','#ffd0a8','#6fd6e4','#ff8a66'];
+const glow=COL.map(c=>{const g=document.createElement('canvas');g.width=g.height=32;const x=g.getContext('2d'),r=x.createRadialGradient(16,16,0,16,16,16);r.addColorStop(0,'#fff');r.addColorStop(.2,c);r.addColorStop(1,'transparent');x.fillStyle=r;x.fillRect(0,0,32,32);return g});
+const crowd=[];
+FL.forEach(f=>{for(let z=f[3]+.5;z<f[4];z+=1.05)for(let q=f[1]+.4;q<f[2];q+=.85)crowd.push([q+rnd()*.25,0,z,rnd()])});
+[LOW,UP].forEach(T=>{for(let i=0;i<8;i++){const[a,b]=secA(i);for(let j=0;j<T.rows;j++){const r=T.r0+j+.5,n=(b-a)*r/1.35;for(let s=0;s<n;s++)crowd.push([...bowl(r,a+(b-a)*(s+.5)/n,T.y0+j*T.dy),rnd()])}}});
+let cur=1,items=[],cam,X,W3,H3;
+function setup(){const cv=document.getElementById('seat');[X,W3,H3]=fit(cv);const p=SE[cur].p;cam=camera(p,[0,cur===0?5:cur===1?-3:2,-6],W3,H3,cur===0?.72:1,cur===0?.52:.9);items=[];
+ [LOW,UP].forEach(T=>{for(let i=0;i<8;i++){const[a,b]=secA(i);for(let k=0;k<4;k++)for(let j=0;j<T.rows;j+=2){const p0=a+(b-a)*k/4,p1=a+(b-a)*(k+1)/4,r=T.r0+j,y=T.y0+j*T.dy,q=[bowl(r,p0,y),bowl(r,p1,y),bowl(r+2,p1,y+2*T.dy),bowl(r+2,p0,y+2*T.dy)];const m=cam(bowl(r+1,(p0+p1)/2,y+T.dy));if(m[2]>1)items.push({z:m[2]+1,q,f:j%4?'#141826':'#171c2c'})}}});
+ crowd.forEach(m=>{const h=cam([m[0],m[1]+1.15,m[2]]);if(h[2]<1.3||h[0]<-60||h[0]>W3+60||h[1]<-60||h[1]>H3+80)return;if(Math.hypot(m[0]-p[0],m[2]-p[2])<1)return;items.push({z:h[2],h,m})});
+ items.sort((a,b)=>b.z-a.z);
+ const d=Math.round(Math.hypot(p[0],p[1]-1.6,p[2]));document.getElementById('hs').textContent=SE[cur].n;document.getElementById('hd').textContent=`About ${d} m from the edge of the stage. ${SE[cur].v} (made-up price)`}
+function led(x0,x1,y0,y1,z,main){const q=[[x0,y0,z],[x1,y0,z],[x1,y1,z],[x0,y1,z]],a=cam(q[3]),b=cam(q[1]);const g=X.createLinearGradient(a[0],a[1],b[0],b[1]);g.addColorStop(0,'#ffb08f');g.addColorStop(.5,'#e0593a');g.addColorStop(1,'#5b2350');poly(X,cam,q,g);
+ const m=cam([(x0+x1)/2,(y0+y1)/2,z]),s=cam.F/m[2];if(main){X.fillStyle='#fff';X.textAlign='center';X.font=`700 ${Math.max(10,s*1.5)}px "Avenir Next",system-ui`;X.fillText('REAL PHOTO / VIDEO',m[0],m[1]+s*.5)}}
+function frame(t){X.globalCompositeOperation='source-over';X.fillStyle='#0a0c15';X.fillRect(0,0,W3,H3);
+ const o=cam([0,9,-8]),R=Math.max(W3,H3)*.75,g=X.createRadialGradient(o[0],o[1],0,o[0],o[1],R);g.addColorStop(0,'rgba(190,84,78,.55)');g.addColorStop(.35,'rgba(70,48,96,.4)');g.addColorStop(1,'rgba(10,12,21,0)');X.fillStyle=g;X.fillRect(0,0,W3,H3);
+ poly(X,cam,[[-20,0,-12],[20,0,-12],[20,0,2],[-20,0,2]],'#1a1520');
+ const stage=()=>{box(X,cam,-19,19,13.6,14.4,-9,-8,'#30364a','#1b2030','#262c3e');led(-8.5,8.5,4,12.8,-11,true);led(-17.5,-10.5,3.4,10.6,-9);led(10.5,17.5,3.4,10.6,-9);
+  box(X,cam,-15,15,0,1.6,-12,0,'#4a2f3f','#171522','#241b2a');
+  for(let i=-2;i<=2;i++){const p=cam([i*3.2,1.6,-3-Math.abs(i)]),s=cam.F/p[2];X.fillStyle='#120e18';X.beginPath();X.ellipse(p[0],p[1]-s*1.6,s*.17,s*.2,0,0,7);X.fill();X.beginPath();X.roundRect(p[0]-s*.26,p[1]-s*1.38,s*.52,s*1.38,s*.14);X.fill()}
+  X.globalCompositeOperation='lighter';
+  for(let i=0;i<10;i++){const sx=-16.2+i*3.6,a=cam([sx,13.6,-8]),e=[sx*2.3+Math.sin(t*.7+i*1.3)*7,34,-2],b=cam(e),w=cam.F/b[2]*1.9;const l=X.createLinearGradient(a[0],a[1],b[0],b[1]),c=i%3?'255,150,115':'110,214,230';l.addColorStop(0,`rgba(${c},.6)`);l.addColorStop(1,`rgba(${c},0)`);X.fillStyle=l;X.beginPath();X.moveTo(a[0]-1.5,a[1]);X.lineTo(b[0]-w,b[1]);X.lineTo(b[0]+w,b[1]);X.lineTo(a[0]+1.5,a[1]);X.fill();
+   const e2=cam([sx*.5+Math.sin(t*.9+i)*5,1.6,-1.5]),w2=cam.F/e2[2]*.8,l2=X.createLinearGradient(a[0],a[1],e2[0],e2[1]);l2.addColorStop(0,`rgba(${c},.3)`);l2.addColorStop(1,`rgba(${c},.03)`);X.fillStyle=l2;X.beginPath();X.moveTo(a[0],a[1]);X.lineTo(e2[0]-w2,e2[1]);X.lineTo(e2[0]+w2,e2[1]);X.fill();
+   const d=cam.F/a[2]*2.2;X.drawImage(glow[i%3?0:2],a[0]-d/2,a[1]-d/2,d,d)}
+  X.globalCompositeOperation='source-over'};
+ let done=false;const sz=cam([0,2,1])[2];
+ for(const it of items){if(!done&&it.z<sz){stage();done=true}
+  if(it.q){poly(X,cam,it.q,it.f);continue}
+  const[hx,hy,z]=it.h,s=cam.F/z,k=it.m[3];
+  if(s>5){X.fillStyle='#0c0e18';X.beginPath();X.arc(hx,hy,s*.13,0,7);X.fill();X.beginPath();X.roundRect(hx-s*.25,hy+s*.13,s*.5,s*.9,s*.16);X.fill()}
+  if(k<.62){const sw=Math.sin(t*2.2+it.m[0]*.12+k)*.16,lx=hx+(sw+.24)*s,ly=hy-s*.42,d=Math.max(3,Math.min(s*.62,34));
+   X.globalCompositeOperation='lighter';X.drawImage(glow[Math.floor(k*6.4)%4],lx-d/2,ly-d/2,d,d);X.globalCompositeOperation='source-over';
+   if(s>12){X.strokeStyle='#0c0e18';X.lineWidth=s*.07;X.beginPath();X.moveTo(hx+s*.2,hy+s*.25);X.lineTo(lx,ly+s*.08);X.stroke()}}}
+ if(!done)stage()}
+const still=matchMedia('(prefers-reduced-motion:reduce)').matches;let vis=false,last=0;
+function loop(ms){if(!vis)return;if(ms-last>30){last=ms;frame(ms/1000)}requestAnimationFrame(loop)}
+document.querySelectorAll('.seats button').forEach(b=>b.addEventListener('click',()=>{cur=+b.dataset.s;document.querySelectorAll('.seats button').forEach(o=>o.setAttribute('aria-pressed',o===b));setup();frame(1)}));
+const all=()=>{drawZone();setup();frame(1)};all();let rt;addEventListener('resize',()=>{clearTimeout(rt);rt=setTimeout(all,120)});
+if(!still)new IntersectionObserver(e=>{const v=e[0].isIntersecting;if(v&&!vis){vis=true;requestAnimationFrame(loop)}else vis=v}).observe(document.getElementById('seat'));
+})();
+</script>
+</body></html>

@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#0d0a12" />
+    <meta name="description" content="Pick a block, pick a seat, then sit in it during the show at National Stadium Singapore. Seat maps follow real concerts held there." />
+    <!-- Read before the stylesheet arrives, or the browser drops the transition between two concerts. -->
+    <style>@view-transition { navigation: auto; } html { background: #0d0a12; }</style>
+    <title>Try a concert seat at National Stadium Singapore</title>
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%231a1022'/%3E%3Cpath d='M5 21a11 11 0 0 1 22 0' fill='none' stroke='%23ff6547' stroke-width='3.4' stroke-linecap='round'/%3E%3Crect x='11' y='20' width='10' height='4' rx='1.5' fill='%23ffd9a0'/%3E%3C/svg%3E" />
+  </head>
+  <body>
+    <div id="poster"></div>
+    <script>
+      // Coming from another concert, the picture that was clicked stays on screen while the hall is built.
+      try {
+        const id = (new URLSearchParams(location.search).get('show') || 'dai-sang').replace(/[^a-z-]/g, '')
+        if (sessionStorage.getItem('seatview-arriving') === id && !location.hash) {
+          document.documentElement.dataset.arriving = 'true'
+          document.getElementById('poster').style.backgroundImage = `url(views/${id}/open.webp)`
+        }
+        sessionStorage.removeItem('seatview-arriving')
+      } catch { /* Without storage every concert starts in the dark. */ }
+    </script>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>
